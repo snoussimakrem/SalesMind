@@ -1,0 +1,31 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Workspace</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#182f34;font:16px/1.55 system-ui}main{max-width:1160px;padding:4vw;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bbc9c9;padding-bottom:20px}small,label,h3{font:600 12px/1.6 system-ui;letter-spacing:1px;text-transform:uppercase;color:var(--ink)}
+h1{font:normal clamp(36px,5vw,66px)/1 Georgia;margin:36px 0 15px}p{max-width:750px}article{display:grid;grid-template-columns:minmax(300px,2fr) 3fr;gap:26px;align-items:start;margin-top:34px}
+form,section{border:1px solid #dbe1da;padding:24px;background:white;border-radius:15px;min-width:0}label{display:block;margin-bottom:16px}input,select,textarea{display:block;width:100%;padding:10px;margin-top:5px;font:15px/1.45 system-ui;color:inherit;border:1px solid #c2ceca;border-radius:6px;background:#fafbf9}textarea{height:128px}button{border:0;background:var(--ink);color:white;padding:12px 17px;font:bold 14px system-ui;border-radius:8px;cursor:pointer;margin:4px}button:disabled{opacity:.5}a{color:var(--ink)}h3{margin:0 0 10px}details{padding:10px 0;border-top:1px solid #eee}summary{cursor:pointer;font-weight:600}div{overflow-wrap:anywhere}ul{padding-left:18px}li{margin:8px 0}.block{padding:12px 0;border-bottom:1px solid #eee}b{color:var(--ink)}@media(max-width:750px){article{grid-template-columns:1fr}}
+</style><main><header><strong id=brand></strong><small>Local demo &nbsp; / &nbsp; Synthetic data</small><a href=/docs>API ↗</a></header>
+<h1 id=head></h1><p id=intro></p><article><form id=fields></form><section><h3>Analysis</h3><div id=out>Review the sample inputs, then run the analysis.</div></section></article></main>
+<script>
+const $=id=>document.getElementById(id), make=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e}, nice=k=>k.replaceAll('_',' ');
+function show(obj,parent,level=0){
+ if(obj===null||typeof obj!=='object'){parent.append(make('span',String(obj??'—')));return}
+ if(Array.isArray(obj)){let list=make('ul','');if(!obj.length)parent.append('None');for(let item of obj){let li=make('li','');show(item,li,level+1);list.append(li)}parent.append(list);return}
+ for(let [k,v] of Object.entries(obj)){let d=make('div','');if(!level)d.className='block';d.append(make('b',nice(k)+' · '));show(v,d,level+1);parent.append(d)}
+}
+async function run(path,data){
+ $('out').textContent='Working…';
+ try{let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();$('out').replaceChildren();show(j,$('out'));
+ if(r.ok&&j.review_id){let btn=make('button','Approve reviewed selection');btn.onclick=()=>run('/approve',{review_id:j.review_id});$('out').append(btn)}
+ if(r.ok&&j.draft_id){let btn=make('button','Save reviewed draft to local CRM');btn.onclick=()=>run('/approve',{draft_id:j.draft_id});$('out').append(btn)}
+ }catch(e){$('out').textContent='Request failed. Check the service log.'}}
+fetch('/config').then(r=>r.json()).then(c=>{
+ document.title=$('brand').textContent=c.name;$('head').textContent=c.title;$('intro').textContent=c.intro;document.body.style.setProperty('--ink',c.color);
+ let f=$('fields');
+ for(let [key,val] of Object.entries(c.sample)){let l=make('label',nice(key)),el=make(Array.isArray(val)?'select':typeof val==='number'?'input':'textarea','');el.name=key;
+ if(Array.isArray(val))val.forEach(x=>el.append(make('option',x)));else{el.value=val;if(typeof val==='number'){el.type='number';el.step='any'}}
+ el.required=true;l.append(el);f.append(l)}
+ if(c.name==='SalesMind'){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){let mic=make('button','Dictate via browser');mic.type='button';mic.onclick=()=>{if(!confirm('Your browser may send audio to its speech service. Use mock data only.'))return;let s=new SR();s.lang='en-US';s.onresult=e=>f.elements.transcript.value=e.results[0][0].transcript;s.start()};f.append(mic)}}
+ f.append(make('button',c.action+' →'));f.onsubmit=e=>{e.preventDefault();run('/run',Object.fromEntries(new FormData(f)))}
+})
+</script></html>

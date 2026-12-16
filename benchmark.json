@@ -1,0 +1,6 @@
+{
+  "mock_calls": 2000,
+  "unique_intent_templates": 20,
+  "macro_f1": 0.8155839120523611,
+  "budget_accuracy": 0.7425
+}
